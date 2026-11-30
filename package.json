@@ -1,6 +1,6 @@
 {
   "name": "tendercheck",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Prüfung von Leistungsverzeichnissen: Vergleich mit Standard-LV, Rechtschreibkorrektur und Plausibilitätsprüfung gegen den technischen Bericht",
   "main": "src/main/main.js",
   "scripts": {

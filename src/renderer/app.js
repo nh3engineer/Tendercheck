@@ -669,8 +669,8 @@ document.addEventListener('click', async (e) => {
       api.showInFolder(d.path);
       break;
     case 'save-as': {
-      const p = await busy('Speichern …', () => api.saveAs());
-      if (p) toast(`Gespeichert: ${p}`);
+      const p = await busy('Exportieren …', () => api.saveAs());
+      if (p) toast(`Exportiert: ${p}`);
       break;
     }
     case 'export-pdf': {

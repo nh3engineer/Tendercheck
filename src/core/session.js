@@ -289,6 +289,13 @@ class ReviewSession {
     return lv.filePath;
   }
 
+  /** Geprüftes LV in einem wählbaren Format exportieren (xlsx, gaeb, onorm, gaeb90). */
+  async exportAs(target, format) {
+    const { exportLv } = require('./export');
+    await fs.writeFile(target, await exportLv(this.newLv, format));
+    return target;
+  }
+
   // ----------------------------------------------------------- Zustand
 
   snapshot() {
@@ -299,6 +306,7 @@ class ReviewSession {
         fileName: path.basename(this.newLv.originalPath || this.newLv.filePath),
         originalPath: this.newLv.originalPath,
         workingPath: this.workingPath,
+        format: this.newLv.format,
         formatLabel: this.newLv.formatLabel,
         count: this.newLv.positions.length,
         warnings: this.newLv.warnings,

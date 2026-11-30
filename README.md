@@ -19,7 +19,8 @@ Desktop-App für Windows zur Prüfung von Leistungsverzeichnissen (LV):
    Die Zuordnung lässt sich ändern und wird pro Projekt gemerkt (`.tendercheck\projekt.json` im Projektordner).
 2. **Prüfung starten.** Das Original bleibt unverändert. Alle Korrekturen landen in `<Name>_geprüft.<Endung>` im selben Ordner. Beim nächsten Öffnen wird dort weitergearbeitet.
 3. **Abweichungen abarbeiten** (Pfeiltasten ↑/↓ zum Blättern, Strg+S zum Speichern).
-4. **PDF-Bericht** über den Button rechts oben.
+4. **Exportieren als …** Excel, GAEB DA XML, ÖNORM A 2063 oder GAEB 90.
+5. **PDF-Bericht** über den Button rechts oben.
 
 ## Unterstützte Formate
 
@@ -33,6 +34,19 @@ Desktop-App für Windows zur Prüfung von Leistungsverzeichnissen (LV):
 | PDF, Word .docx, .txt | ✓ (Positionen über Ordnungszahl erkannt) | als .xlsx |
 
 Technischer Bericht: PDF, Word (.docx) oder Text.
+
+### Exportieren als …
+
+Über **Exportieren als …** (rechts oben) lässt sich das geprüfte LV in jedem dieser Formate speichern, unabhängig vom Eingangsformat. Das Format wird im Speichern-Dialog unter *Dateityp* gewählt:
+
+| Exportformat | Hinweis |
+|---|---|
+| Excel (.xlsx) | Standard. OZ, Kurztext, Langtext, Menge, Einheit, Gliederung als Zwischenzeilen |
+| GAEB DA XML (.x83) | GAEB 3.3 mit LV-Gliederung |
+| ÖNORM A 2063 (.onlv) | Positionen als ungeteilte Positionen; zweistufige OZ (01.0010) werden zu LG.ULG.Pos (01.00.0010) |
+| GAEB 90 (.d83) | OZ max. 9 Stellen, Codepage 437 (³ wird als 3 geschrieben) |
+
+Wird das Originalformat gewählt, schreibt Tendercheck die Originaldatei fort, d. h. Preise, Formatierung und Zusatzdaten bleiben erhalten. Bei einem Formatwechsel werden die LV-Inhalte (Gliederung, Positionen, Texte, Mengen, Einheiten) übertragen.
 
 ## Installation im Unternehmen
 

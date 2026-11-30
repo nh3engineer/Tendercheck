@@ -20,8 +20,8 @@ const { makePosition } = require('../model');
 function decode(buffer) {
   // GAEB 90 ist meist in Codepage 437/850 oder Latin-1 kodiert.
   const latin = buffer.toString('latin1');
-  const map = { '\x81': 'ü', '\x84': 'ä', '\x94': 'ö', '\x9a': 'Ü', '\x8e': 'Ä', '\x99': 'Ö', '\xe1': 'ß' };
-  if (/[\x81\x84\x94\x9a\x8e\x99]/.test(latin)) return latin.replace(/[\x81\x84\x94\x9a\x8e\x99\xe1]/g, (c) => map[c]);
+  const map = { '\x81': 'ü', '\x84': 'ä', '\x94': 'ö', '\x9a': 'Ü', '\x8e': 'Ä', '\x99': 'Ö', '\xe1': 'ß', '\xf8': '°', '\xfd': '²', '\xe6': 'µ' };
+  if (/[\x81\x84\x94\x9a\x8e\x99]/.test(latin)) return latin.replace(/[\x81\x84\x94\x9a\x8e\x99\xe1\xf8\xfd\xe6]/g, (c) => map[c]);
   return latin;
 }
 

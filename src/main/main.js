@@ -229,9 +229,24 @@ function registerIpc() {
   handle('lv:saveAs', async () => {
     const snap = session.snapshot();
     if (!snap) throw new Error('Keine Prüfung aktiv.');
-    const r = await dialog.showSaveDialog(win, { defaultPath: snap.neu.workingPath, title: 'Geprüftes LV speichern unter' });
-    if (r.canceled) return null;
-    return session.saveAs(r.filePath);
+    const { FORMATS, formatFromPath } = require('../core/export');
+    // Excel zuerst, dann das Ausgangsformat, dann die übrigen
+    const order = ['xlsx', snap.neu.format, 'gaeb', 'onorm', 'gaeb90'].filter((f, i, a) => FORMATS[f] && a.indexOf(f) === i);
+    const filters = order.map((f) => ({
+      ...FORMATS[f].filter,
+      name: FORMATS[f].filter.name + (f === snap.neu.format ? ' – Originalformat, alle Inhalte bleiben' : ''),
+    }));
+    const dir = path.dirname(snap.neu.workingPath);
+    const base = path.basename(snap.neu.workingPath, path.extname(snap.neu.workingPath));
+    const r = await dialog.showSaveDialog(win, {
+      title: 'Geprüftes LV exportieren als …',
+      defaultPath: path.join(dir, `${base}.xlsx`),
+      filters,
+    });
+    if (r.canceled || !r.filePath) return null;
+    const format = formatFromPath(r.filePath);
+    if (!format) throw new Error('Bitte im Feld „Dateityp“ ein Format wählen (Excel, GAEB DA XML, ÖNORM A 2063 oder GAEB 90).');
+    return session.exportAs(r.filePath, format);
   });
 
   handle('report:pdf', async (opts = {}) => {
@@ -419,6 +434,16 @@ async function selftest(dir) {
     fs.rmSync(xlsxPath, { force: true });
     if (back.positions.length !== session.newLv.positions.length) throw new Error('Excel-Rundlauf fehlerhaft');
     step('excel ok');
+
+    const { exportLv, FORMATS } = require('../core/export');
+    for (const f of Object.keys(FORMATS)) {
+      const target = path.join(os.tmpdir(), `tendercheck-selftest-${process.pid}.${FORMATS[f].ext}`);
+      fs.writeFileSync(target, await exportLv(session.newLv, f));
+      const n = (await loadLv(target)).positions.length;
+      fs.rmSync(target, { force: true });
+      if (n !== session.newLv.positions.length) throw new Error(`Export ${f} fehlerhaft`);
+      step(`export ${f} ok`);
+    }
 
     const out = process.env.TENDERCHECK_SELFTEST_OUT || path.join(dir, 'selftest.pdf');
     await exportPdf(session.snapshot(), out, { projectName: 'Selbsttest' });
