@@ -1,0 +1,50 @@
+/*
+ * Farbschema Tendercheck – Eckert & Partner (kaelteplaner.de)
+ * ---------------------------------------------------------------
+ * ALLE Farben der Oberfläche und des PDF-Berichts kommen aus diesen
+ * Variablen. Zum Anpassen nur hier ändern oder in der Firmen-Konfiguration
+ * (config.json → "farben") überschreiben.
+ *
+ * Verlauf: aus der Vorlage von Harald ausgelesen
+ *   unten links  #ECBFB4 (Altrosa)
+ *   oben rechts  #DCC3D2 (Flieder)
+ * Bildmarke: schwarz (#000000)
+ */
+:root {
+  /* Marke */
+  --gradient-start: #ecbfb4;   /* Verlauf unten links */
+  --gradient-end: #dcc3d2;     /* Verlauf oben rechts */
+  --gradient: linear-gradient(to top right, var(--gradient-start), var(--gradient-end));
+  --brand: #000000;            /* Bildmarke, Primär-Buttons */
+  --brand-dark: #000000;       /* Überschriften */
+  --brand-light: #f6ecea;      /* helle Fläche (aktive Navigation, Hover) */
+  --accent: #b07a86;           /* Fokus, Links (aus dem Verlauf abgedunkelt) */
+  --on-brand: #ffffff;         /* Text auf Primärfarbe */
+  --on-gradient: #000000;      /* Text auf dem Verlauf */
+
+  /* Flächen und Text */
+  --bg: #faf7f6;
+  --surface: #ffffff;
+  --text: #1a1a1a;
+  --text-muted: #6f6a6c;
+  --border: #e6dfdd;
+
+  /* Status-Markierungen (Vergleich, Prüfungen) */
+  --st-changed: #e39a0b;
+  --st-added: #2a9d5b;
+  --st-missing: #c8362e;
+  --st-moved: #6c63c9;
+  --st-spelling: #d0392f;
+  --st-error: #c8362e;
+  --st-warning: #e39a0b;
+  --st-hint: #3b82c4;
+  --ins-bg: #dff3e6;
+  --ins-fg: #135c33;
+  --del-bg: #fbe1df;
+  --del-fg: #8f1d17;
+
+  /* Schrift */
+  --font-body: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-heading: "Segoe UI Semibold", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: Consolas, "Cascadia Mono", "Courier New", monospace;
+}

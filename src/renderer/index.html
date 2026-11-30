@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>Tendercheck</title>
+  <link rel="stylesheet" href="theme.css">
+  <style id="theme-override"></style>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img id="logo" alt="" hidden>
+      <span id="logo-placeholder" class="logo-placeholder">LOGO</span>
+      <span class="app-name">Tendercheck</span>
+      <span class="app-sub">LV-Prüfung</span>
+    </div>
+    <div class="project-info" id="project-info"></div>
+    <div class="top-actions">
+      <span class="save-state" id="save-state"></span>
+      <button class="btn btn-ghost-light" data-action="save-as" disabled title="Geprüftes LV als Excel, GAEB DA XML, ÖNORM A 2063 oder GAEB 90 speichern">Exportieren als …</button>
+      <button class="btn btn-light" data-action="export-pdf" disabled>PDF-Bericht</button>
+    </div>
+  </header>
+  <div class="layout">
+    <nav class="sidebar" id="nav">
+      <button class="nav-item active" data-view="projekt"><span class="nav-ico">▣</span>Projekt</button>
+      <button class="nav-item" data-view="vergleich" disabled><span class="nav-ico">⇄</span>Vergleich<span class="nav-badge" id="b-vergleich"></span></button>
+      <button class="nav-item" data-view="rechtschreibung" disabled><span class="nav-ico">Aa</span>Rechtschreibung<span class="nav-badge" id="b-rechtschreibung"></span></button>
+      <button class="nav-item" data-view="plausibilitaet" disabled><span class="nav-ico">✓</span>Plausibilität<span class="nav-badge" id="b-plausibilitaet"></span></button>
+      <div class="nav-spacer"></div>
+      <button class="nav-item" data-view="einstellungen"><span class="nav-ico">⚙</span>Einstellungen</button>
+      <div class="version" id="version"></div>
+    </nav>
+    <main id="main"></main>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+  <div class="busy" id="busy" hidden><div class="spinner"></div><div id="busy-text">Bitte warten …</div></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "firmenname": "Musterfirma Kälteplanung GmbH",
+  "standardOrdner": "\\\\server\\vorlagen\\Standard-LV",
+  "firmenWoerterbuch": "\\\\server\\vorlagen\\Tendercheck\\firmenwoerterbuch.txt",
+  "logo": "\\\\server\\vorlagen\\Tendercheck\\logo.svg",
+  "farben": {
+    "gradient-start": "#ecbfb4",
+    "gradient-end": "#dcc3d2"
+  },
+  "ki": {
+    "anbieter": "mistral",
+    "modell": "mistral-large-latest",
+    "ollamaUrl": "http://localhost:11434"
+  }
+}
