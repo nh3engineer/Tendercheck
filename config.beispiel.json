@@ -1,0 +1,12 @@
+{
+  "firmenname": "Musterfirma Kälteplanung GmbH",
+  "standardOrdner": "\\\\server\\vorlagen\\Standard-LV",
+  "firmenWoerterbuch": "\\\\server\\vorlagen\\Tendercheck\\firmenwoerterbuch.txt",
+  "logo": "\\\\server\\vorlagen\\Tendercheck\\logo.svg",
+  "farben": {
+    "brand": "#1d3c5a",
+    "brand-dark": "#12263a",
+    "brand-light": "#e8eef4",
+    "accent": "#00a0c8"
+  }
+}

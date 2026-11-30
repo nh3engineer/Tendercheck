@@ -1,0 +1,92 @@
+{
+  "name": "tendercheck",
+  "version": "1.0.0",
+  "description": "Prüfung von Leistungsverzeichnissen: Vergleich mit Standard-LV, Rechtschreibkorrektur und Plausibilitätsprüfung gegen den technischen Bericht",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:dir": "electron-builder --dir --publish never"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nh3engineer/Tendercheck.git"
+  },
+  "author": "Tendercheck",
+  "license": "UNLICENSED",
+  "bugs": {
+    "url": "https://github.com/nh3engineer/Tendercheck/issues"
+  },
+  "homepage": "https://github.com/nh3engineer/Tendercheck#readme",
+  "dependencies": {
+    "@xmldom/xmldom": "^0.9.12",
+    "dictionary-de": "^3.0.0",
+    "dictionary-de-at": "^3.0.0",
+    "diff": "^7.0.0",
+    "exceljs": "^4.4.0",
+    "mammoth": "^1.13.0",
+    "nspell": "^2.1.5",
+    "pdfjs-dist": "^4.10.38",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "productName": "Tendercheck",
+  "private": true,
+  "build": {
+    "appId": "at.tendercheck.app",
+    "productName": "Tendercheck",
+    "copyright": "Tendercheck",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json",
+      "!**/*.map"
+    ],
+    "asarUnpack": [
+      "node_modules/pdfjs-dist/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Tendercheck",
+      "artifactName": "${productName}-Setup-${version}.${ext}",
+      "language": "1031",
+      "installerLanguages": [
+        "de_DE"
+      ]
+    }
+  }
+}
