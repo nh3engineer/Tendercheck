@@ -47,8 +47,8 @@ const { _electron: electron } = require('playwright');
   await shot('05-rechtschreibung');
   await page.click('[data-view="plausibilitaet"]');
   await shot('06-plausibilitaet');
-  await page.click('[data-view="projekt"]');
-  await shot('07-uebersicht');
+  await page.click('[data-view="einstellungen"]');
+  await shot('07-einstellungen');
   await app.close();
   console.log('Screenshots in', out);
 })().catch((e) => {

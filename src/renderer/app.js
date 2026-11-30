@@ -93,8 +93,13 @@ function spellingFor(posId) {
   return state.snap ? state.snap.spelling.filter((i) => i.posId === posId) : [];
 }
 
+function allFindings() {
+  if (!state.snap) return [];
+  return [...state.snap.plausibility.findings, ...(state.snap.plausibility.aiFindings || [])];
+}
+
 function findingsFor(posId) {
-  return state.snap ? state.snap.plausibility.findings.filter((f) => f.posIds.includes(posId)) : [];
+  return allFindings().filter((f) => f.posIds.includes(posId));
 }
 
 // ------------------------------------------------------------ Rahmen
@@ -114,7 +119,7 @@ function renderChrome() {
   if (s) {
     setBadge('#b-vergleich', s.summary['geändert'] + s.summary.neu + s.summary.fehlt, true);
     setBadge('#b-rechtschreibung', s.spelling.length, true);
-    setBadge('#b-plausibilitaet', s.plausibility.findings.filter((f) => f.severity !== 'hinweis').length, true);
+    setBadge('#b-plausibilitaet', allFindings().filter((f) => f.severity !== 'hinweis').length, true);
     $('#project-info').textContent = `${state.scan ? state.scan.name + ' · ' : ''}${s.neu.fileName} ↔ ${s.standard.fileName}`;
     $('#save-state').textContent = s.lastSaved
       ? `Gespeichert ${new Date(s.lastSaved).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })} · ${base(s.neu.workingPath)}`
@@ -393,6 +398,37 @@ function viewRechtschreibung() {
 
 // ------------------------------------------------------------ Plausibilität
 
+function findingHtml(f, ozOf) {
+  return `<div class="finding ${f.severity}">
+    <div class="ft"><span class="sev ${f.severity}">${SEV[f.severity]}</span>${esc(f.category)}: ${esc(f.title)}</div>
+    ${f.detail ? `<div class="fd">${nl(f.detail)}</div>` : ''}
+    ${f.reportExcerpt ? `<div class="fq">Bericht: „${esc(f.reportExcerpt)}“</div>` : ''}
+    ${f.posIds.length ? `<div class="fp">${f.posIds.map((id) => `<button class="btn btn-secondary btn-sm" data-action="goto-pos" data-pos="${esc(id)}">Pos. ${esc(ozOf.get(id) || '?')}</button>`).join('')}</div>` : ''}
+  </div>`;
+}
+
+function viewAiCard() {
+  const ai = state.ai;
+  const s = state.snap;
+  if (!ai) return '';
+  const prov = ai.providers[ai.provider];
+  const ready = !prov.needsKey || ai.hasKey;
+  const run = s.plausibility.aiRun;
+  const status = run
+    ? run.error
+      ? `<div class="notice warn">Letzte KI-Prüfung fehlgeschlagen: ${esc(run.error)}</div>`
+      : `<p class="small muted">Letzte KI-Prüfung: ${esc(run.provider)} (${esc(run.model || '')}), ${new Date(run.time).toLocaleString('de-AT', { dateStyle: 'short', timeStyle: 'short' })}. Änderungen danach sind nicht berücksichtigt.</p>`
+    : '';
+  return `<div class="card">
+    <h2>KI-Zusatzprüfung <span class="muted small" style="font-weight:400">optional</span></h2>
+    <p class="small muted" style="margin-top:-6px">Bericht und LV-Texte werden an <b>${esc(prov.label)}</b> gesendet${ai.provider === 'ollama' ? ' (läuft lokal, Daten bleiben im Haus)' : ''}. Die regelbasierte Prüfung oben läuft immer zusätzlich.</p>
+    ${ready ? '' : `<div class="notice warn">Für ${esc(prov.label)} ist noch kein API-Schlüssel hinterlegt. <button class="link" data-goto="einstellungen">Zu den Einstellungen</button></div>`}
+    <label class="check"><input type="checkbox" data-ai-project ${ai.projectEnabled ? 'checked' : ''} ${state.scan ? '' : 'disabled'}> Für dieses Projekt bei jedem Prüfungsstart automatisch ausführen</label>
+    <div class="row" style="margin-top:12px"><button class="btn" data-action="ai-run" ${ready ? '' : 'disabled'}>Jetzt mit ${esc(prov.label)} prüfen</button></div>
+    ${status}
+  </div>`;
+}
+
 function viewPlausibilitaet() {
   const s = state.snap;
   const pl = s.plausibility;
@@ -401,29 +437,20 @@ function viewPlausibilitaet() {
     return `<div class="page"><h1>Plausibilität</h1><div class="card"><p>Kein technischer Bericht ausgewählt. Im Bereich <button class="link" data-goto="projekt">Projekt</button> einen Bericht (PDF, Word oder Text) zuordnen und die Prüfung erneut starten.</p></div></div>`;
   }
   const facts = pl.facts || { refrigerants: [], params: [], components: [] };
+  const ai = pl.aiFindings || [];
   return `<div class="page">
     <h1>Plausibilität</h1>
-    <p class="lead">Abgleich technischer Bericht (${esc(s.report.fileName)}) ↔ neues LV: Kältemittel, Kennwerte, Komponenten und Stückzahlen. Lokal und regelbasiert, ohne Cloud-Dienst.</p>
+    <p class="lead">Abgleich technischer Bericht (${esc(s.report.fileName)}) ↔ neues LV: Kältemittel, Kennwerte, Komponenten und Stückzahlen.</p>
     <div class="facts">
       <div class="card"><h2>Kältemittel im Bericht</h2>${facts.refrigerants.length ? facts.refrigerants.map((r) => `<span class="tag">${esc(r)}</span>`).join('') : '<span class="muted">keine erkannt</span>'}</div>
       <div class="card"><h2>Kennwerte im Bericht</h2>${facts.params.length ? facts.params.map((p) => `<span class="tag">${esc(p.label)}: ${Number(p.value).toLocaleString('de-AT')} ${esc(p.unit)}</span>`).join('') : '<span class="muted">keine erkannt</span>'}</div>
       <div class="card"><h2>Komponenten im Bericht</h2>${facts.components.length ? facts.components.map((c) => `<span class="tag">${esc(c)}</span>`).join('') : '<span class="muted">keine erkannt</span>'}</div>
     </div>
-    <div class="section-title" style="margin-top:20px">Auffälligkeiten (${pl.findings.length})</div>
-    <div class="list-card">${
-      pl.findings.length
-        ? pl.findings
-            .map(
-              (f) => `<div class="finding ${f.severity}">
-              <div class="ft"><span class="sev ${f.severity}">${SEV[f.severity]}</span>${esc(f.category)}: ${esc(f.title)}</div>
-              ${f.detail ? `<div class="fd">${nl(f.detail)}</div>` : ''}
-              ${f.reportExcerpt ? `<div class="fq">Bericht: „${esc(f.reportExcerpt)}“</div>` : ''}
-              ${f.posIds.length ? `<div class="fp">${f.posIds.map((id) => `<button class="btn btn-secondary btn-sm" data-action="goto-pos" data-pos="${esc(id)}">Pos. ${esc(ozOf.get(id) || '?')}</button>`).join('')}</div>` : ''}
-            </div>`
-            )
-            .join('')
-        : '<div class="empty">Keine Auffälligkeiten gefunden.</div>'
-    }</div>
+    <div class="section-title" style="margin-top:20px">Regelbasierte Prüfung (${pl.findings.length})</div>
+    <div class="list-card">${pl.findings.length ? pl.findings.map((f) => findingHtml(f, ozOf)).join('') : '<div class="empty">Keine Auffälligkeiten gefunden.</div>'}</div>
+    ${viewAiCard()}
+    ${pl.aiRun && !pl.aiRun.error ? `<div class="section-title">KI-Prüfung (${ai.length})</div>
+    <div class="list-card">${ai.length ? ai.map((f) => findingHtml(f, ozOf)).join('') : '<div class="empty">Die KI hat keine Auffälligkeiten gemeldet.</div>'}</div>` : ''}
   </div>`;
 }
 
@@ -447,12 +474,46 @@ function viewEinstellungen() {
       <p class="small" style="margin-top:14px"><b>Persönliches Wörterbuch</b> (${(st.woerterbuch || []).length} Wörter)</p>
       <div class="word-list">${(st.woerterbuch || []).map((w) => `<span class="tag">${esc(w)}</span>`).join('') || '<span class="muted small">leer – Wörter über „Ins Wörterbuch“ hinzufügen</span>'}</div>
     </div>
+    ${viewAiSettings()}
     <div class="card">
       <h2>Info</h2>
       <p class="small">Tendercheck ${esc(state.init.version)}${c.firmenname ? ' · ' + esc(c.firmenname) : ''}</p>
       <p class="small muted">Firmen-Konfiguration: ${c.source ? esc(c.source) : 'keine (config.json neben der Tendercheck.exe oder unter %PROGRAMDATA%\\Tendercheck\\ ablegen)'}</p>
     </div>
   </div>`;
+}
+
+function viewAiSettings() {
+  const ai = state.ai;
+  if (!ai) return '';
+  const p = ai.providers[ai.provider];
+  const src = { benutzer: 'persönlich, verschlüsselt gespeichert', firma: 'aus der Firmen-Konfiguration', umgebung: 'aus einer Umgebungsvariablen' }[ai.keySource] || '';
+  return `<div class="card">
+    <h2>KI-Prüfung (optional)</h2>
+    <p class="small muted">Zusätzliche Plausibilitätsprüfung durch ein Sprachmodell. Wird pro Projekt im Bereich Plausibilität eingeschaltet.</p>
+    <div class="file-grid" style="grid-template-columns:190px 1fr">
+      <label>Anbieter</label>
+      <select data-ai-field="provider">${Object.entries(ai.providers).map(([k, v]) => `<option value="${k}" ${k === ai.provider ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select>
+      <label>Modell<small>leer = ${esc(p.defaultModel)}</small></label>
+      <input class="search" data-ai-field="model" value="${esc(ai.model)}" placeholder="${esc(p.defaultModel)}">
+      ${ai.provider === 'ollama'
+        ? `<label>Ollama-Adresse</label><input class="search" data-ai-field="baseUrl" value="${esc(ai.baseUrl)}" placeholder="http://localhost:11434">`
+        : `<label>API-Schlüssel<small>${ai.hasKey ? esc('hinterlegt, ' + src) : 'noch nicht hinterlegt'}</small></label>
+           <input class="search" type="password" data-ai-field="apiKey" placeholder="${ai.hasKey ? '•••••••• (zum Ändern neu eingeben)' : 'Schlüssel einfügen'}" autocomplete="off">`}
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" data-action="ai-save">KI-Einstellungen speichern</button>
+      ${ai.hasKey && ai.keySource === 'benutzer' ? '<button class="btn btn-secondary" data-action="ai-clear-key">Schlüssel löschen</button>' : ''}
+    </div>
+  </div>`;
+}
+
+async function loadAi() {
+  try {
+    state.ai = await api.aiGetConfig();
+  } catch {
+    state.ai = null;
+  }
 }
 
 // ------------------------------------------------------------ Aktionen
@@ -462,6 +523,7 @@ async function openFolder(folder) {
   if (!scan) return;
   state.scan = scan;
   state.selection = { ...scan.selection };
+  await loadAi();
   state.snap = null;
   state.fromOriginal = false;
   state.init.settings.letzteProjekte = [folder, ...(state.init.settings.letzteProjekte || []).filter((f) => f !== folder)];
@@ -616,6 +678,32 @@ document.addEventListener('click', async (e) => {
       if (p) toast(`PDF gespeichert: ${p}`);
       break;
     }
+    case 'ai-run':
+      await mutate('KI-Prüfung läuft …', () => api.aiRun(), 'KI-Prüfung abgeschlossen');
+      break;
+    case 'ai-save': {
+      const patch = {};
+      document.querySelectorAll('[data-ai-field]').forEach((el) => {
+        if (el.dataset.aiField === 'apiKey' && !el.value) return;
+        patch[el.dataset.aiField] = el.value.trim();
+      });
+      const ok = await busy('Speichern …', () => api.aiSaveConfig(patch));
+      if (ok) {
+        await loadAi();
+        toast('KI-Einstellungen gespeichert');
+        render();
+      }
+      break;
+    }
+    case 'ai-clear-key': {
+      const ok = await busy('…', () => api.aiSaveConfig({ provider: state.ai.provider, apiKey: '' }));
+      if (ok) {
+        await loadAi();
+        toast('Schlüssel gelöscht');
+        render();
+      }
+      break;
+    }
     case 'pick-std-folder': {
       const f = await api.pickFolder('Standard-LV-Ordner wählen');
       if (f) {
@@ -642,6 +730,17 @@ document.addEventListener('change', async (e) => {
   const tg = e.target.closest('[data-toggle]');
   if (tg) {
     state[tg.dataset.toggle] = tg.checked;
+    return;
+  }
+  if (e.target.matches('[data-ai-field="provider"]')) {
+    await api.aiSaveConfig({ provider: e.target.value, model: '' });
+    await loadAi();
+    return render();
+  }
+  if (e.target.matches('[data-ai-project]')) {
+    const v = await busy('…', () => api.aiSetProject(e.target.checked));
+    if (v !== undefined) state.ai.projectEnabled = v;
+    if (v) toast('KI-Prüfung läuft ab jetzt bei jedem Prüfungsstart dieses Projekts');
     return;
   }
   const setting = e.target.closest('[data-setting]');
@@ -700,5 +799,6 @@ document.addEventListener('keydown', (e) => {
   }
   $('#version').textContent = `Version ${state.init.version}`;
   state.autoCorrect = state.init.settings.autoKorrektur !== false;
+  await loadAi();
   render();
 })();

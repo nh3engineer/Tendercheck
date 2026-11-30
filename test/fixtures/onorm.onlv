@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<onlv xmlns="http://www.oenorm.at/schema/A2063/2015-07-15" version="2015-07">
+  <ausschreibungs-lv>
+    <kenndaten><lvbezeichnung>LV Kälte Musterhaus</lvbezeichnung></kenndaten>
+    <gliederung-lg>
+      <lg nr="01">
+        <lg-eigenschaften><ueberschrift>Kälteerzeugung</ueberschrift></lg-eigenschaften>
+        <ulg-liste>
+          <ulg nr="01">
+            <ulg-eigenschaften><ueberschrift>Kaltwassersätze</ueberschrift></ulg-eigenschaften>
+            <positionen>
+              <grundtextnr nr="01">
+                <grundtext><langtext><p>Kaltwassersatz mit Schraubenverdichter, Kältemittel R290.</p></langtext></grundtext>
+                <folgeposition ftnr="A">
+                  <pos-eigenschaften>
+                    <stichwort>Kaltwassersatz 250 kW</stichwort>
+                    <langtext><p>Kälteleistung 250 kW.</p></langtext>
+                    <einheit>Stk</einheit>
+                    <lv-menge>1.000</lv-menge>
+                  </pos-eigenschaften>
+                </folgeposition>
+                <folgeposition ftnr="B">
+                  <pos-eigenschaften>
+                    <stichwort>Kaltwassersatz 400 kW</stichwort>
+                    <langtext><p>Kälteleistung 400 kW.</p></langtext>
+                    <einheit>Stk</einheit>
+                    <lv-menge>2.000</lv-menge>
+                  </pos-eigenschaften>
+                </folgeposition>
+              </grundtextnr>
+              <ungeteilteposition nr="02">
+                <pos-eigenschaften>
+                  <stichwort>Pufferspeicher 2000 l</stichwort>
+                  <langtext><p>Pufferspeicher aus Stahl.</p></langtext>
+                  <einheit>Stk</einheit>
+                  <lv-menge>1.000</lv-menge>
+                </pos-eigenschaften>
+              </ungeteilteposition>
+            </positionen>
+          </ulg>
+        </ulg-liste>
+      </lg>
+    </gliederung-lg>
+  </ausschreibungs-lv>
+</onlv>

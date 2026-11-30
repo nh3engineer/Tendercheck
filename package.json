@@ -20,6 +20,7 @@
   },
   "homepage": "https://github.com/nh3engineer/Tendercheck#readme",
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@xmldom/xmldom": "^0.9.12",
     "dictionary-de": "^3.0.0",
     "dictionary-de-at": "^3.0.0",

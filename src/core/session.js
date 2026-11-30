@@ -13,6 +13,7 @@ const { compareLvs, summarize } = require('./compare');
 const { checkPlausibility } = require('./plausibility');
 const { applyReplacements } = require('./spell');
 const { makePosition, normalizeOz } = require('./model');
+const { runAiCheck, PROVIDERS } = require('./ai');
 
 /** Positionen ohne interne Referenzen (für IPC/JSON). */
 function plain(p) {
@@ -41,6 +42,8 @@ class ReviewSession {
     this.autoFixes = [];
     this.ignored = new Set();
     this.plausibility = { findings: [], facts: null };
+    this.aiFindings = [];
+    this.aiRun = null;
     this.workingPath = null;
     this.log = [];
   }
@@ -147,6 +150,19 @@ class ReviewSession {
     if (this.autoFixes.length) this.recompare();
   }
 
+  /** Optionale KI-Prüfung; Fehler werden im Ergebnis vermerkt, nicht geworfen. */
+  async runAi(cfg) {
+    const label = (PROVIDERS[cfg.provider] || PROVIDERS.mistral).label;
+    const started = new Date().toISOString();
+    try {
+      this.aiFindings = await runAiCheck(cfg, this.reportText, this.newLv.positions);
+      this.aiRun = { provider: label, model: cfg.model || (PROVIDERS[cfg.provider] || PROVIDERS.mistral).defaultModel, time: started, error: null };
+    } catch (err) {
+      this.aiRun = { provider: label, time: started, error: err.message };
+    }
+    return this.aiRun;
+  }
+
   // ----------------------------------------------------------- Bearbeiten
 
   findNew(id) {
@@ -161,6 +177,7 @@ class ReviewSession {
     this.recompare();
     if (changedPositions && changedPositions.length) await this.recheckSpelling(changedPositions);
     else this.spelling = this.spelling.filter((i) => this.findNew(i.posId));
+    for (const f of this.aiFindings) f.posIds = f.posIds.filter((id) => this.findNew(id));
     this.recheckPlausibility();
     if (note) this.log.push({ time: new Date().toISOString(), note });
     await this.persist();
@@ -291,7 +308,7 @@ class ReviewSession {
       summary: summarize(this.rows),
       spelling: this.spelling,
       autoFixes: this.autoFixes,
-      plausibility: this.plausibility,
+      plausibility: { ...this.plausibility, aiFindings: this.aiFindings, aiRun: this.aiRun },
       lastSaved: this.lastSaved,
       failedInserts: this.failedInserts || [],
       log: this.log.slice(-50),

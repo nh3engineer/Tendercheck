@@ -4,7 +4,7 @@ Desktop-App für Windows zur Prüfung von Leistungsverzeichnissen (LV):
 
 1. **Vergleich Standard-LV ↔ neues LV** – Position für Position: geändert, neu, fehlt, umnummeriert, mit Wort-für-Wort-Markierung.
 2. **Rechtschreibkorrektur** (offline, Deutsch DE + AT, Fachwörterbuch Kältetechnik). Eindeutige Tippfehler werden automatisch korrigiert und gespeichert, alle anderen zur Entscheidung angezeigt.
-3. **Plausibilitätsprüfung technischer Bericht ↔ LV** – Kältemittel, Kennwerte (Leistungen, Temperaturen, Volumenströme, Schallpegel …), Komponenten und Stückzahlen. Läuft lokal, ohne Cloud-Dienst.
+3. **Plausibilitätsprüfung technischer Bericht ↔ LV** – Kältemittel, Kennwerte (Leistungen, Temperaturen, Volumenströme, Schallpegel …), Komponenten und Stückzahlen. Läuft immer lokal und regelbasiert; optional zusätzlich per KI (Mistral, Claude oder lokal über Ollama).
 4. **Interaktiv**: jede Position direkt bearbeiten, löschen, Standardtext übernehmen oder fehlende Standardpositionen einfügen. Jede Änderung wird sofort gespeichert.
 5. **PDF-Prüfbericht** mit allen Markierungen.
 
@@ -27,9 +27,10 @@ Desktop-App für Windows zur Prüfung von Leistungsverzeichnissen (LV):
 |---|---|---|
 | GAEB DA XML X81–X86 (3.x, 2.x) | ✓ | ✓ im selben Format, übrige Inhalte bleiben erhalten |
 | Excel .xlsx / .xlsm | ✓ (Spalten über Kopfzeile erkannt) | ✓ im selben Format, Formatierung und Preise bleiben |
+| ÖNORM A 2063 (ONLV-XML, .onlv/.xml) | ✓ (LG/ULG, Grundtext + Folgepositionen) | ✓ im selben Format |
+| GAEB 90 (D81–D86) | ✓ | als .xlsx |
 | Excel .xls, .csv, .ods | ✓ | als .xlsx |
 | PDF, Word .docx, .txt | ✓ (Positionen über Ordnungszahl erkannt) | als .xlsx |
-| GAEB 90 (D8x), ÖNORM A2063 | noch nicht | – |
 
 Technischer Bericht: PDF, Word (.docx) oder Text.
 
@@ -59,10 +60,20 @@ Eine `config.json` (Vorlage: [`config.beispiel.json`](config.beispiel.json)) leg
 | `firmenWoerterbuch` | Textdatei, ein Wort pro Zeile, gilt für alle |
 | `logo` | Pfad zu SVG/PNG für Kopfzeile und PDF |
 | `farben` | überschreibt Farbvariablen aus `src/renderer/theme.css` |
+| `ki` | Vorgabe für die KI-Prüfung: `anbieter` (`mistral`, `claude`, `ollama`), `modell`, `ollamaUrl`, optional `apiKey` als Firmenschlüssel |
+
+## KI-Zusatzprüfung (optional)
+
+Die regelbasierte Plausibilitätsprüfung läuft immer. Zusätzlich kann ein Sprachmodell Bericht und LV fachlich gegeneinander prüfen:
+
+- **Anbieter** unter *Einstellungen → KI-Prüfung*: Mistral AI (Standard, EU-Server), Anthropic Claude oder ein lokales Modell über Ollama (Daten verlassen den Rechner nicht).
+- **API-Schlüssel** pro Benutzer, verschlüsselt mit Windows DPAPI gespeichert; alternativ ein Firmenschlüssel in der `config.json`.
+- **Pro Projekt einschaltbar** im Bereich *Plausibilität*; dann läuft die KI-Prüfung bei jedem Prüfungsstart mit. Sonst per Button „Jetzt prüfen“.
+- KI-Befunde sind mit „KI“ gekennzeichnet, verweisen auf die betroffenen Positionen und erscheinen auch im PDF-Bericht.
 
 ## Farben und Logo
 
-Alle Farben stehen zentral in [`src/renderer/theme.css`](src/renderer/theme.css) (gilt für App und PDF). Das Logo wird aus `assets/logo.svg` bzw. `assets/logo.png` geladen; ohne Datei zeigt die App einen Platzhalter.
+Design nach Eckert & Partner: schwarze Bildmarke (`assets/logo.png`) und der Farbverlauf Altrosa `#ECBFB4` → Flieder `#DCC3D2` (aus der Vorlage ausgelesen). Alle Farben stehen zentral in [`src/renderer/theme.css`](src/renderer/theme.css) und gelten für App und PDF.
 
 ## Entwicklung
 

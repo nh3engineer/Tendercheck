@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { Worker } = require('worker_threads');
@@ -8,6 +8,7 @@ const { ReviewSession } = require('../core/session');
 const { buildReportHtml } = require('../core/report');
 const { scanProject } = require('./scan');
 const cfg = require('./config');
+const { PROVIDERS } = require('../core/ai');
 
 const ROOT = path.join(__dirname, '..', '..');
 let win = null;
@@ -91,7 +92,7 @@ function createWindow() {
     minHeight: 640,
     title: 'Tendercheck',
     icon: path.join(ROOT, 'build', 'icon.png'),
-    backgroundColor: '#f5f6f7',
+    backgroundColor: '#faf7f6',
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -151,7 +152,7 @@ function registerIpc() {
       kind === 'report'
         ? [{ name: 'Technischer Bericht', extensions: ['pdf', 'docx', 'txt'] }]
         : [
-            { name: 'Leistungsverzeichnis', extensions: ['x81', 'x82', 'x83', 'x84', 'x85', 'x86', 'xml', 'xlsx', 'xlsm', 'xls', 'csv', 'pdf', 'docx', 'txt'] },
+            { name: 'Leistungsverzeichnis', extensions: ['x81', 'x82', 'x83', 'x84', 'x85', 'x86', 'xml', 'd81', 'd82', 'd83', 'd84', 'd85', 'd86', 'onlv', 'xlsx', 'xlsm', 'xls', 'csv', 'pdf', 'docx', 'txt'] },
             { name: 'Alle Dateien', extensions: ['*'] },
           ];
     const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters, defaultPath: defaultPath || projectFolder || undefined });
@@ -190,6 +191,7 @@ function registerIpc() {
     if (projectFolder) {
       cfg.saveProject(projectFolder, { ...project, name: opts.name || project.name, standard: opts.standard, neu: opts.neu, report: opts.report || null });
     }
+    if (project.kiPruefung && opts.report) await session.runAi(aiConfig(true));
     return { ...session.snapshot(), resumed: res.resumed };
   });
 
@@ -247,8 +249,87 @@ function registerIpc() {
     return r.filePath;
   });
 
+  // ---------------------------------------------------------- KI-Prüfung
+  handle('ai:getConfig', () => {
+    const c = aiConfig(false);
+    return {
+      provider: c.provider,
+      model: c.model,
+      baseUrl: c.baseUrl,
+      hasKey: !!c.apiKey,
+      keySource: c.keySource,
+      companyDefaults: !!company.ki,
+      providers: Object.fromEntries(Object.entries(PROVIDERS).map(([k, v]) => [k, { label: v.label, defaultModel: v.defaultModel, needsKey: v.needsKey }])),
+      projectEnabled: projectFolder ? !!cfg.loadProject(projectFolder).kiPruefung : false,
+      encryption: safeStorage.isEncryptionAvailable(),
+    };
+  });
+  handle('ai:saveConfig', (patch) => {
+    settings.ki = { ...(settings.ki || {}) };
+    if (patch.provider) settings.ki.anbieter = patch.provider;
+    if (patch.model !== undefined) settings.ki.modell = patch.model;
+    if (patch.baseUrl !== undefined) settings.ki.ollamaUrl = patch.baseUrl;
+    if (patch.apiKey !== undefined) {
+      const provider = patch.provider || settings.ki.anbieter || 'mistral';
+      settings.kiSchluessel = { ...(settings.kiSchluessel || {}) };
+      if (!patch.apiKey) delete settings.kiSchluessel[provider];
+      else if (safeStorage.isEncryptionAvailable()) settings.kiSchluessel[provider] = 'enc:' + safeStorage.encryptString(patch.apiKey).toString('base64');
+      else throw new Error('Sichere Ablage des Schlüssels ist auf diesem Rechner nicht verfügbar.');
+    }
+    cfg.saveSettings(settings);
+    return true;
+  });
+  handle('ai:setProject', (enabled) => {
+    if (!projectFolder) throw new Error('Kein Projekt geöffnet.');
+    cfg.saveProject(projectFolder, { ...cfg.loadProject(projectFolder), kiPruefung: !!enabled });
+    return !!enabled;
+  });
+  handle('ai:run', async () => {
+    if (!session.snapshot()) throw new Error('Keine Prüfung aktiv.');
+    const run = await session.runAi(aiConfig(true));
+    if (run.error) throw new Error(run.error);
+    return session.snapshot();
+  });
+
   handle('shell:open', (p) => shell.openPath(p));
   handle('shell:show', (p) => shell.showItemInFolder(p));
+}
+
+/** KI-Einstellungen: Benutzer vor Firmenvorgabe; Schlüssel verschlüsselt (Windows DPAPI). */
+function aiConfig(withSecret) {
+  const firm = company.ki || {};
+  const mine = settings.ki || {};
+  const provider = mine.anbieter || firm.anbieter || 'mistral';
+  let apiKey = '';
+  let keySource = null;
+  const stored = (settings.kiSchluessel || {})[provider];
+  if (stored && stored.startsWith('enc:')) {
+    try {
+      apiKey = safeStorage.decryptString(Buffer.from(stored.slice(4), 'base64'));
+      keySource = 'benutzer';
+    } catch {
+      apiKey = '';
+    }
+  }
+  if (!apiKey && firm.apiKey && (firm.anbieter || 'mistral') === provider) {
+    apiKey = firm.apiKey;
+    keySource = 'firma';
+  }
+  if (!apiKey && provider === 'mistral' && process.env.MISTRAL_API_KEY) {
+    apiKey = process.env.MISTRAL_API_KEY;
+    keySource = 'umgebung';
+  }
+  if (!apiKey && provider === 'claude' && process.env.ANTHROPIC_API_KEY) {
+    apiKey = process.env.ANTHROPIC_API_KEY;
+    keySource = 'umgebung';
+  }
+  return {
+    provider,
+    model: mine.modell || (provider === (firm.anbieter || 'mistral') ? firm.modell : '') || '',
+    baseUrl: mine.ollamaUrl || firm.ollamaUrl || '',
+    apiKey: withSecret ? apiKey : apiKey ? '***' : '',
+    keySource,
+  };
 }
 
 async function exportPdf(snap, target, opts) {

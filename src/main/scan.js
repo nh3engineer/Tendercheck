@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const LV_RE = /\.(x8[1-6]|xml|xlsx|xlsm|xls|csv|ods|pdf|docx|txt)$/i;
+const LV_RE = /\.(x8[1-6]|d8[1-6]|onlv|xml|xlsx|xlsm|xls|csv|ods|pdf|docx|txt)$/i;
 const REPORT_RE = /\.(pdf|docx|docm|txt)$/i;
 const STANDARD_NAME = /standard|muster[-_ ]?lv|vorlage|template|stamm[-_ ]?lv/i;
 const REPORT_NAME = /bericht|erläuterung|erlaeuterung|beschreibung|technisch|konzept/i;

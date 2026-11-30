@@ -69,7 +69,7 @@ function buildReportHtml(snap, opts = {}) {
     spellingByPos.get(i.posId).push(i);
   }
   const s = snap.summary;
-  const pf = snap.plausibility.findings;
+  const pf = [...snap.plausibility.findings, ...(snap.plausibility.aiFindings || [])];
   const count = (sev) => pf.filter((f) => f.severity === sev).length;
   const date = new Date().toLocaleString('de-AT', { dateStyle: 'medium', timeStyle: 'short' });
   const ozOf = new Map(snap.rows.filter((r) => r.neu).map((r) => [r.neu.id, r.neu.oz]));
@@ -131,8 +131,9 @@ ${opts.themeCss || ''}
 @page { size: A4; margin: 16mm 14mm 18mm 14mm; }
 * { box-sizing: border-box; }
 body { font-family: var(--font-body); color: var(--text); background: #fff; font-size: 9.5pt; line-height: 1.4; margin: 0; }
-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--brand); padding-bottom: 8px; margin-bottom: 14px; }
-header img { height: 38px; }
+header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; margin-bottom: 14px; position: relative; }
+header::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--gradient); }
+header img { height: 34px; }
 header .meta { text-align: right; font-size: 8.5pt; color: var(--text-muted); }
 h1 { font-family: var(--font-heading); font-size: 17pt; margin: 0 0 4px; color: var(--brand-dark); }
 h2 { font-family: var(--font-heading); font-size: 12.5pt; color: var(--brand-dark); border-bottom: 1px solid var(--border); padding-bottom: 3px; margin: 20px 0 8px; page-break-after: avoid; }
@@ -146,7 +147,7 @@ h2 { font-family: var(--font-heading); font-size: 12.5pt; color: var(--brand-dar
 .kpi.k-geaendert { border-left-color: var(--st-changed); } .kpi.k-neu { border-left-color: var(--st-added); } .kpi.k-fehlt { border-left-color: var(--st-missing); }
 .kpi.k-sp { border-left-color: var(--st-spelling); } .kpi.k-pl { border-left-color: var(--st-error); }
 table.lv { width: 100%; border-collapse: collapse; }
-table.lv th { text-align: left; background: var(--brand); color: var(--on-brand); padding: 5px 6px; font-size: 8.5pt; }
+table.lv th { text-align: left; background: var(--gradient); color: var(--on-gradient); padding: 5px 6px; font-size: 8.5pt; }
 table.lv td { border-bottom: 1px solid var(--border); padding: 6px; vertical-align: top; }
 table.lv tr { page-break-inside: avoid; }
 td.oz { width: 78px; font-family: var(--font-mono); font-size: 8.5pt; white-space: nowrap; }
@@ -198,6 +199,7 @@ table.simple { border-collapse: collapse; width: 100%; font-size: 8.5pt; } table
 ${rows.length ? `<table class="lv"><thead><tr><th>OZ</th><th>Position</th><th style="text-align:right">Menge</th></tr></thead><tbody>${rows.map(rowHtml).join('')}</tbody></table>` : '<p class="muted">Keine Abweichungen.</p>'}
 
 <h2>2. Plausibilität technischer Bericht ↔ LV</h2>
+${snap.plausibility.aiRun && !snap.plausibility.aiRun.error ? `<p class="muted" style="font-size:8.5pt">Regelbasierte Prüfung und KI-Prüfung (${esc(snap.plausibility.aiRun.provider)}, ${esc(snap.plausibility.aiRun.model || '')}). KI-Befunde sind mit „KI“ gekennzeichnet und fachlich zu prüfen.</p>` : ''}
 ${plHtml}
 
 <h2>3. Rechtschreibung</h2>

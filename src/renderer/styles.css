@@ -20,7 +20,8 @@ input, textarea, select { font: inherit; color: inherit; }
   height: 56px; flex: none;
   display: flex; align-items: center; gap: 24px;
   padding: 0 18px;
-  background: var(--brand); color: var(--on-brand);
+  background: var(--gradient); color: var(--on-gradient);
+  border-bottom: 1px solid rgba(0,0,0,.06);
 }
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand img { height: 30px; max-width: 180px; object-fit: contain; }
@@ -42,8 +43,9 @@ input, textarea, select { font: inherit; color: inherit; }
   transition: filter .12s, background .12s;
 }
 .btn:hover:not(:disabled) { filter: brightness(1.1); }
-.btn-light { background: var(--on-brand); color: var(--brand); }
-.btn-ghost-light { background: transparent; color: var(--on-brand); border-color: rgba(255,255,255,.45); }
+.btn-light { background: var(--brand); color: var(--on-brand); }
+.btn-ghost-light { background: rgba(255,255,255,.35); color: var(--on-gradient); border-color: rgba(0,0,0,.35); }
+.btn-ghost-light:hover:not(:disabled) { background: rgba(255,255,255,.6); filter: none; }
 .btn-secondary { background: var(--surface); color: var(--brand); border-color: var(--border); }
 .btn-secondary:hover:not(:disabled) { background: var(--brand-light); filter: none; }
 .btn-danger { background: var(--surface); color: var(--st-missing); border-color: var(--del-bg); }

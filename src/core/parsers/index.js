@@ -5,26 +5,33 @@ const path = require('path');
 const { parseGaeb, serializeGaeb } = require('./gaeb');
 const { parseExcel, serializeXlsx, positionsToXlsx } = require('./excel');
 const { parseTextLv, fileToText } = require('./text');
+const { parseOnorm, serializeOnorm, isOnorm } = require('./onorm');
+const { parseGaeb90 } = require('./gaeb90');
 
-const GAEB_EXT = /^\.(x8[1-6]|d8[1-6]|p8[1-6]|xml|onlv)$/i;
+const GAEB_EXT = /^\.(x8[1-6]|xml)$/i;
+const GAEB90_EXT = /^\.(d8[1-6]|p8[1-6])$/i;
+const ONORM_EXT = /^\.(onlv|ön|on|onl)$/i;
 const EXCEL_EXT = /^\.(xlsx|xlsm|xls|csv|ods)$/i;
 const TEXT_EXT = /^\.(pdf|docx|docm|txt)$/i;
 
-const LV_EXTENSIONS = ['x81', 'x82', 'x83', 'x84', 'x85', 'x86', 'xml', 'xlsx', 'xlsm', 'xls', 'csv', 'ods', 'pdf', 'docx', 'txt'];
+const LV_EXTENSIONS = ['x81', 'x82', 'x83', 'x84', 'x85', 'x86', 'xml', 'd81', 'd82', 'd83', 'd84', 'd85', 'd86', 'onlv', 'xlsx', 'xlsm', 'xls', 'csv', 'ods', 'pdf', 'docx', 'txt'];
 const REPORT_EXTENSIONS = ['pdf', 'docx', 'docm', 'txt'];
 
 function isSupported(filePath) {
   const ext = path.extname(filePath);
-  return GAEB_EXT.test(ext) || EXCEL_EXT.test(ext) || TEXT_EXT.test(ext);
+  return GAEB_EXT.test(ext) || GAEB90_EXT.test(ext) || ONORM_EXT.test(ext) || EXCEL_EXT.test(ext) || TEXT_EXT.test(ext);
 }
 
 async function loadLv(filePath) {
   const buffer = await fs.readFile(filePath);
   const ext = path.extname(filePath).toLowerCase();
   let lv;
-  if (/^\.d8\d$/i.test(ext)) {
-    throw new Error('GAEB 90 (D8x) wird noch nicht unterstützt. Bitte als GAEB DA XML (X8x) exportieren.');
-  } else if (GAEB_EXT.test(ext) || (ext === '.xml' && buffer.slice(0, 400).toString().includes('<GAEB'))) {
+  const head = buffer.slice(0, 2000).toString('latin1');
+  if (GAEB90_EXT.test(ext)) {
+    lv = parseGaeb90(buffer, filePath);
+  } else if (ONORM_EXT.test(ext) || ((ext === '.xml' || ext === '') && isOnorm(head))) {
+    lv = parseOnorm(buffer, filePath);
+  } else if (GAEB_EXT.test(ext)) {
     lv = parseGaeb(buffer, filePath);
   } else if (EXCEL_EXT.test(ext)) {
     lv = await parseExcel(buffer, ext);
@@ -42,7 +49,7 @@ async function loadLv(filePath) {
 /** Endung, in der ein LV gespeichert werden kann. */
 function saveExtension(lv) {
   if (lv.format === 'gaeb') return path.extname(lv.filePath);
-  if (lv.format === 'xlsx') return path.extname(lv.filePath);
+  if (lv.format === 'xlsx' || lv.format === 'onorm') return path.extname(lv.filePath);
   return '.xlsx';
 }
 
@@ -56,6 +63,7 @@ function workingCopyPath(lv, suffix = '_geprüft') {
 async function serializeLv(lv) {
   if (lv.format === 'gaeb') return serializeGaeb(lv);
   if (lv.format === 'xlsx') return serializeXlsx(lv);
+  if (lv.format === 'onorm') return serializeOnorm(lv);
   return { buffer: await positionsToXlsx(lv.positions, lv.title), failed: [] };
 }
 
