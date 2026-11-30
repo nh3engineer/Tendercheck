@@ -1,6 +1,6 @@
 {
   "name": "tendercheck",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Prüfung von Leistungsverzeichnissen: Vergleich mit Standard-LV, Rechtschreibkorrektur und Plausibilitätsprüfung gegen den technischen Bericht",
   "main": "src/main/main.js",
   "scripts": {
@@ -33,7 +33,7 @@
   },
   "devDependencies": {
     "electron": "^33.4.11",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^26.18.0"
   },
   "productName": "Tendercheck",
   "private": true,

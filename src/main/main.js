@@ -376,8 +376,28 @@ app.whenReady().then(() => {
   if (process.env.TENDERCHECK_SELFTEST) selftest(process.env.TENDERCHECK_SELFTEST);
 });
 
+/**
+ * Selbsttest – läuft auch in der gepackten EXE (CI startet dist/win-unpacked/Tendercheck.exe).
+ * Lädt jede Laufzeit-Abhängigkeit, prüft das Beispielprojekt komplett, schreibt
+ * und liest eine Excel-Datei (exceljs), erzeugt das PDF und liest es mit pdf.js zurück.
+ */
 async function selftest(dir) {
+  const step = (name) => console.log('SELFTEST', name);
   try {
+    step(`gepackt=${app.isPackaged} resources=${process.resourcesPath}`);
+    const pkg = require('../../package.json');
+    for (const dep of Object.keys(pkg.dependencies || {})) {
+      try {
+        require(dep);
+      } catch (err) {
+        // reine ESM-Pakete (dictionary-*, pdfjs-dist) werden anders geladen – sie müssen aber vorhanden sein
+        const esm = ['ERR_REQUIRE_ESM', 'ERR_PACKAGE_PATH_NOT_EXPORTED', 'ERR_REQUIRE_ASYNC_MODULE'].includes(err.code);
+        const pkgJson = path.join(__dirname, '..', '..', 'node_modules', dep, 'package.json');
+        if (!esm || !fs.existsSync(pkgJson)) throw new Error(`Modul ${dep} fehlt: ${err.message}`);
+      }
+      step(`modul ${dep} ok`);
+    }
+
     const scan = scanProject(dir, null);
     await session.start({
       standardPath: scan.suggestion.standard,
@@ -386,8 +406,27 @@ async function selftest(dir) {
       autoCorrect: true,
       fromOriginal: true,
     });
+    const snap = session.snapshot();
+    if (!snap.rows || !snap.rows.length) throw new Error('Vergleich lieferte keine Positionen');
+    step(`vergleich ok (${snap.rows.length} Zeilen)`);
+
+    const { positionsToXlsx } = require('../core/parsers/excel');
+    const { loadLv } = require('../core/parsers');
+    const os = require('os');
+    const xlsxPath = path.join(os.tmpdir(), `tendercheck-selftest-${process.pid}.xlsx`);
+    fs.writeFileSync(xlsxPath, await positionsToXlsx(session.newLv.positions, 'Selbsttest'));
+    const back = await loadLv(xlsxPath);
+    fs.rmSync(xlsxPath, { force: true });
+    if (back.positions.length !== session.newLv.positions.length) throw new Error('Excel-Rundlauf fehlerhaft');
+    step('excel ok');
+
     const out = process.env.TENDERCHECK_SELFTEST_OUT || path.join(dir, 'selftest.pdf');
     await exportPdf(session.snapshot(), out, { projectName: 'Selbsttest' });
+    const { pdfToText } = require('../core/parsers/text');
+    const text = await pdfToText(fs.readFileSync(out));
+    if (!/Selbsttest|Prüfbericht/i.test(text)) throw new Error('PDF nicht lesbar');
+    step('pdf ok');
+
     console.log('SELFTEST OK', out);
     app.exit(0);
   } catch (err) {
